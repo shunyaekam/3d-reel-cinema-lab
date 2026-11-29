@@ -1,0 +1,19 @@
+A high school senior named Cinna Davis just aimed an AI agent at math puzzles professors have been stuck on for decades, and posted over 100 claimed solutions on GitHub.
+
+On X right now, solo coders are doing the same thing overnight.
+
+Meanwhile, the AI labs are clearing history’s hardest backlog.
+
+OpenAI aimed 10,000 agents at Navier-Stokes, the million-dollar fluid equation behind turbulence, then dumped 722 papers in a week.
+
+Anthropic’s Claude dropped a claimed proof of the Riemann Hypothesis, a 160-year-old prime number mystery.
+
+How can someone with a laptop suddenly enter this arena?
+
+A tool called Lean 4. It turns math into strict computer code.
+
+Normally, verifying a proof takes years of experts hunting for 1 flaw. Lean checks every logical step automatically: if your agent fakes a step, it fails. If it compiles clean, the logic holds—no PhD needed.
+
+Stop wasting your time scrolling reels. Pick an unsolved problem in math, physics, or computer science, hook your AI to a verifier like Lean 4, and hunt for a real breakthrough tonight.
+
+If you want to have exciting conversations and get live updates about the economic and political state of the world, DM me and I’ll add you to an Instagram groupchat.

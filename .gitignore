@@ -1,0 +1,18 @@
+# Rendered video & temporary frame outputs
+*.mp4
+*.mov
+*.mkv
+Stills_v6/
+stills/
+stills_*/
+*_frames/
+Mix.wav
+
+# macOS / IDE / Python / Node noise
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/
+.vscode/
+.pytest_cache/
+tmp/

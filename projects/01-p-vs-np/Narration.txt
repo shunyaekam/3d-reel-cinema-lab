@@ -1,0 +1,17 @@
+Rumors just blew up that OpenAI and Anthropic secretly solved P equals NP.
+
+Did they? Publicly, both labs dropped autonomous AI proofs of its algebraic twin, VP not equal to VNP, checked by seventy-three thousand lines of Lean code.
+
+Still, the panic exposed why P versus NP is the most dangerous question in math.
+
+Imagine a giant combination padlock. Guessing the code takes billions of tries. That’s hard to solve.
+
+But if someone hands you the right numbers, testing them takes one second. Easy to verify.
+
+P equals NP asks a terrifying question: is every problem that’s easy to check actually just as easy to solve?
+
+If P ever equals NP, the lock behind every bank account, password, and crypto wallet breaks overnight.
+
+Yet the exact same shortcut would let us fold any protein, design new cures, and route every supply chain on Earth in seconds.
+
+Our AI models just cracked its closest cousin. So what happens the morning one cracks P versus NP for real?
