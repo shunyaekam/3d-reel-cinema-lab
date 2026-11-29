@@ -169,7 +169,6 @@ export async function loadAllAssets(renderer) {
     lro,
     insightSolar,
     saturnV,
-    deepSpace1,
     deskLamp,
     magGlass,
     clipboard,
@@ -191,7 +190,6 @@ export async function loadAllAssets(renderer) {
     loadGLTF('/assets/Models/lro.glb'),
     loadGLTF('/assets/Models/insight_solar.glb'),
     loadGLTF('/assets/Models/saturn_v.glb'),
-    loadGLTF('/assets/Models/deep_space_1.glb'),
     loadGLTF('/assets/Models/lamp/desk_lamp_arm_01.gltf'),
     loadGLTF('/assets/Models/magnifying_glass/magnifying_glass_01_1k.gltf'),
     loadGLTF('/assets/Models/clipboard/clipboard_1k.gltf'),
@@ -202,8 +200,7 @@ export async function loadAllAssets(renderer) {
   const lunarRockDiff = desaturateToLunar(lunarRockDiffRaw, [6, 6]);
   const glowWarmTex = createSoftGlowTexture(255, 178, 72);
   const glowSmokeTex = createSoftGlowTexture(255, 200, 128);
-  const glowCyanTex = createSoftGlowTexture(110, 220, 255);
-  const glowRedTex = createSoftGlowTexture(240, 72, 58);
+  const glowIceTex = createSoftGlowTexture(110, 205, 255);
 
   return {
     envMap,
@@ -220,15 +217,13 @@ export async function loadAllAssets(renderer) {
       lunarRockRough,
       glowWarmTex,
       glowSmokeTex,
-      glowCyanTex,
-      glowRedTex,
+      glowIceTex,
     },
     models: {
       apolloLM,
       lro,
       insightSolar,
       saturnV,
-      deepSpace1,
       deskLamp,
       magGlass,
       clipboard,
@@ -771,6 +766,9 @@ export function createStampTexture() {
   return tex;
 }
 
+/**
+ * Create a glossy architectural dark-obsidian perspective grid texture (Df9SPAVJzEN 0:04 style!).
+ */
 export function createObsidianGridTexture() {
   const c = document.createElement('canvas');
   c.width = 1024;
@@ -780,11 +778,13 @@ export function createObsidianGridTexture() {
   ctx.fillStyle = '#07090d';
   ctx.fillRect(0, 0, 1024, 1024);
 
+  // Subtle brushed dark metallic micro-grain
   ctx.fillStyle = 'rgba(255,255,255,0.015)';
   for (let i = 0; i < 3000; i++) {
     ctx.fillRect((i * 4219) % 1024, (i * 8191) % 1024, 6, 1);
   }
 
+  // Fine sub-grid lines
   ctx.strokeStyle = 'rgba(185, 200, 225, 0.08)';
   ctx.lineWidth = 1.5;
   for (let i = 0; i <= 1024; i += 128) {
@@ -792,6 +792,7 @@ export function createObsidianGridTexture() {
     ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
   }
 
+  // Crisp major grid line + small intersection crosshairs
   ctx.strokeStyle = 'rgba(232, 174, 86, 0.24)';
   ctx.lineWidth = 2.5;
   ctx.strokeRect(1, 1, 1022, 1022);
@@ -810,6 +811,9 @@ export function createObsidianGridTexture() {
   return tex;
 }
 
+/**
+ * Create a clean architectural glowing floor/sky typographic plaque texture (e.g. "2030" or "20 kW · 10 HOMES").
+ */
 export function createTypoPlaneTexture(bigText, subText = '', accent = '#f0b858') {
   const c = document.createElement('canvas');
   c.width = 1024;
@@ -836,85 +840,9 @@ export function createTypoPlaneTexture(bigText, subText = '', accent = '#f0b858'
   return tex;
 }
 
-export function createPactDocumentTexture() {
-  const c = document.createElement('canvas');
-  c.width = 2048;
-  c.height = 1400;
-  const ctx = c.getContext('2d');
-
-  const grad = ctx.createLinearGradient(0, 0, 2048, 1400);
-  grad.addColorStop(0, '#f0e9db');
-  grad.addColorStop(1, '#dfd5c0');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 2048, 1400);
-
-  ctx.strokeStyle = 'rgba(140, 32, 26, 0.78)';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(52, 52, 1944, 1296);
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(68, 68, 1912, 1264);
-
-  ctx.fillStyle = '#9e2820';
-  ctx.font = '700 32px SFMono, Menlo, monospace';
-  ctx.fillText('CNSA  ·  ROSCOSMOS  —  JOINT MEMORANDUM OF COOPERATION', 108, 142);
-
-  ctx.fillStyle = '#181a20';
-  ctx.fillRect(108, 174, 1832, 3);
-
-  ctx.font = '700 92px ArialNarrowBold, Helvetica, sans-serif';
-  ctx.fillText('INTERNATIONAL LUNAR', 108, 294);
-  ctx.fillText('RESEARCH STATION (ILRS)', 108, 392);
-
-  ctx.fillStyle = '#5a4e42';
-  ctx.font = '600 28px SFMono, Menlo, monospace';
-  ctx.fillText('SURFACE NUCLEAR POWER PLANT DEPLOYMENT ACCORD', 108, 456);
-
-  ctx.fillStyle = 'rgba(24,26,32,0.18)';
-  ctx.fillRect(108, 492, 1832, 2);
-
-  const rows = [
-    ['PARTIES', 'CHINA (CNSA)  &  RUSSIA (ROSCOSMOS)'],
-    ['POWER SOURCE', 'AUTOMATED LUNAR NUCLEAR REACTOR'],
-    ['TARGET OPERATIONAL DATE', '2036  ·  LUNAR SOUTH POLE'],
-    ['STATUS', 'SIGNED BILATERAL PACT'],
-  ];
-  let y = 576;
-  for (const [k, v] of rows) {
-    ctx.fillStyle = '#6c5f50';
-    ctx.font = '600 24px SFMono, Menlo, monospace';
-    ctx.fillText(k, 108, y);
-    ctx.fillStyle = k.includes('TARGET') ? '#bf3126' : '#16181e';
-    ctx.font = '700 40px SFMono, Menlo, monospace';
-    ctx.fillText(v, 108, y + 48);
-    y += 146;
-  }
-
-  ctx.save();
-  ctx.translate(1640, 1020);
-  ctx.strokeStyle = '#bf3126';
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.arc(0, 0, 155, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(0, 0, 134, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = '#bf3126';
-  ctx.textAlign = 'center';
-  ctx.font = '700 66px SFMono, Menlo, monospace';
-  ctx.fillText('2036', 0, 12);
-  ctx.font = '700 24px SFMono, Menlo, monospace';
-  ctx.fillText('SIGNED · ILRS', 0, 56);
-  ctx.restore();
-
-  const tex = new T.CanvasTexture(c);
-  tex.colorSpace = T.SRGBColorSpace;
-  tex.anisotropy = 8;
-  tex.needsUpdate = true;
-  return tex;
-}
-
+/**
+ * Create a razor-sharp 2048x1400 printed archival "1967 OUTER SPACE TREATY · ARTICLE II" cotton paper texture.
+ */
 export function createTreatyDocumentTexture() {
   const c = document.createElement('canvas');
   c.width = 2048;
@@ -923,60 +851,82 @@ export function createTreatyDocumentTexture() {
 
   const grad = ctx.createLinearGradient(0, 0, 2048, 1400);
   grad.addColorStop(0, '#f3ecdc');
-  grad.addColorStop(0.5, '#eae0ca');
-  grad.addColorStop(1, '#dfd2b6');
+  grad.addColorStop(0.5, '#eae0cb');
+  grad.addColorStop(1, '#dfd2b8');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 2048, 1400);
 
-  ctx.fillStyle = 'rgba(65, 52, 34, 0.036)';
-  for (let i = 0; i < 4500; i++) {
+  ctx.fillStyle = 'rgba(72, 56, 38, 0.036)';
+  for (let i = 0; i < 4200; i++) {
     ctx.fillRect((i * 7919) % 2048, (i * 104729) % 1400, 2, 2);
   }
 
-  ctx.strokeStyle = 'rgba(32, 30, 26, 0.72)';
+  ctx.strokeStyle = 'rgba(28, 30, 36, 0.80)';
   ctx.lineWidth = 4;
-  ctx.strokeRect(58, 58, 1932, 1284);
+  ctx.strokeRect(56, 56, 1936, 1288);
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(72, 72, 1904, 1256);
+  ctx.strokeRect(68, 68, 1912, 1264);
 
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#4f463a';
-  ctx.font = '600 28px SFMono, Menlo, monospace';
-  ctx.fillText('UNITED NATIONS  ·  TREATY SERIES  ·  JANUARY 27, 1967', 1024, 152);
+  ctx.fillStyle = '#181a20';
+  ctx.font = '700 28px SFMono, Menlo, monospace';
+  ctx.fillText('UNITED NATIONS  ·  TREATY SERIES VOL. 610', 108, 138);
 
-  ctx.fillStyle = '#15161b';
-  ctx.font = '700 96px ArialNarrowBold, Helvetica, sans-serif';
-  ctx.fillText('OUTER SPACE TREATY', 1024, 276);
-
-  ctx.fillStyle = '#332e26';
-  ctx.fillRect(240, 314, 1568, 3);
-
-  ctx.fillStyle = '#8b261e';
-  ctx.font = '700 38px SFMono, Menlo, monospace';
-  ctx.fillText('ARTICLE II  —  NON-APPROPRIATION', 1024, 412);
-
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#6c5f4c';
+  ctx.font = '700 30px SFMono, Menlo, monospace';
+  ctx.fillText('JANUARY 27, 1967', 1936, 138);
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#191a1f';
-  ctx.font = '700 54px ArialNarrowBold, Helvetica, sans-serif';
-  ctx.fillText('“Outer space, including the Moon and other celestial', 180, 560);
-  ctx.fillText('bodies, is NOT SUBJECT TO NATIONAL APPROPRIATION', 180, 646);
-  ctx.fillText('by claim of sovereignty, by means of use or occupation,', 180, 732);
-  ctx.fillText('or by any other means.”', 180, 818);
 
-  ctx.fillStyle = 'rgba(32, 30, 26, 0.22)';
-  ctx.fillRect(180, 912, 1688, 2);
+  ctx.fillStyle = '#181a20';
+  ctx.fillRect(108, 168, 1832, 3);
 
-  ctx.fillStyle = '#5a5042';
-  ctx.font = '600 26px SFMono, Menlo, monospace';
-  ctx.fillText('ARTICLE IX  —  SAFETY & NON-INTERFERENCE CLAUSE', 180, 984);
-  ctx.fillStyle = '#2d2a25';
-  ctx.font = '500 30px SFMono, Menlo, monospace';
-  ctx.fillText('States Parties shall conduct activities with due regard to', 180, 1044);
-  ctx.fillText('corresponding safety perimeters around active nuclear installations.', 180, 1094);
+  ctx.fillStyle = '#14161b';
+  ctx.font = '700 92px ArialNarrowBold, Helvetica, sans-serif';
+  ctx.fillText('OUTER SPACE TREATY', 108, 286);
 
-  ctx.fillStyle = '#6c6254';
-  ctx.font = '500 22px SFMono, Menlo, monospace';
-  ctx.fillText('SIGNED AT WASHINGTON, LONDON AND MOSCOW · ENTERED INTO FORCE OCT 10, 1967', 180, 1265);
+  ctx.fillStyle = '#4e473c';
+  ctx.font = '600 28px SFMono, Menlo, monospace';
+  ctx.fillText('ARTICLE II  —  PROHIBITION OF NATIONAL APPROPRIATION', 108, 338);
+
+  ctx.fillStyle = 'rgba(24, 26, 32, 0.22)';
+  ctx.fillRect(108, 372, 1832, 2);
+
+  // Highlighted legal clause block
+  ctx.fillStyle = 'rgba(191, 49, 38, 0.11)';
+  ctx.fillRect(108, 430, 1832, 270);
+  ctx.fillStyle = '#bf3126';
+  ctx.fillRect(108, 430, 10, 270);
+
+  ctx.fillStyle = '#16181e';
+  ctx.font = '700 44px ArialNarrowBold, Helvetica, sans-serif';
+  ctx.fillText('"OUTER SPACE, INCLUDING THE MOON AND OTHER CELESTIAL BODIES,', 148, 514);
+  ctx.fillStyle = '#a82319';
+  ctx.fillText('IS NOT SUBJECT TO NATIONAL APPROPRIATION BY CLAIM OF', 148, 582);
+  ctx.fillText('SOVEREIGNTY, BY MEANS OF USE OR OCCUPATION."', 148, 650);
+
+  // Subtle Article IX loophole footnote right below
+  ctx.fillStyle = '#38342d';
+  ctx.font = '700 26px SFMono, Menlo, monospace';
+  ctx.fillText('ARTICLE IX  ·  DUE REGARD & SAFETY EXCLUSION PERIMETERS', 108, 792);
+  ctx.fillStyle = '#5c5346';
+  ctx.font = '500 24px SFMono, Menlo, monospace';
+  ctx.fillText('STATES OPERATING NUCLEAR SURFACE POWER MAY ESTABLISH', 108, 842);
+  ctx.fillText('NON-INTERFERENCE SAFETY KEEP-OUT ZONES AROUND ACTIVE CORES.', 108, 882);
+
+  // Polar reticle where 3D keep-out zone erupts!
+  const cx = 1024;
+  const cy = 1095;
+  ctx.strokeStyle = 'rgba(28, 36, 48, 0.28)';
+  ctx.lineWidth = 2;
+  for (const r of [90, 155, 210]) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#6f6556';
+  ctx.font = '500 20px SFMono, Menlo, monospace';
+  ctx.fillText('SIGNED AT WASHINGTON, LONDON & MOSCOW  ·  115 STATE PARTIES', 108, 1296);
 
   const tex = new T.CanvasTexture(c);
   tex.colorSpace = T.SRGBColorSpace;
@@ -985,84 +935,318 @@ export function createTreatyDocumentTexture() {
   return tex;
 }
 
-export function createLunarHabitatDome(glowTex) {
+export function createTextStampTexture(text, color = '#bf3126') {
+  const c = document.createElement('canvas');
+  c.width = 560;
+  c.height = 180;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 560, 180);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(16, 16, 528, 148);
+  ctx.lineWidth = 3;
+  ctx.strokeRect(28, 28, 504, 124);
+  ctx.fillStyle = color;
+  ctx.font = '700 50px SFMono, Menlo, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 280, 94);
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Create a rival crimson/gunmetal CN-RU ILRS nuclear monolith for the Geopolitical Standoff scene.
+ */
+export function createRivalReactor({ height = 1.65 } = {}) {
   const g = new T.Group();
-  const shellMat = new T.MeshStandardMaterial({
-    color: 0xbac2cc,
-    metalness: 0.65,
-    roughness: 0.36,
-    envMapIntensity: 1.0,
-  });
-  const darkMat = new T.MeshStandardMaterial({
-    color: 0x222730,
-    metalness: 0.78,
-    roughness: 0.35,
-  });
-  const winMat = new T.MeshStandardMaterial({
-    color: 0x161b24,
-    emissive: new T.Color(0xffb648),
-    emissiveIntensity: 0.0,
-    roughness: 0.14,
-    metalness: 0.1,
+  const s = height / 1.65;
+  const darkHull = new T.MeshStandardMaterial({ color: 0x20232b, metalness: 0.85, roughness: 0.30 });
+  const redTrim = new T.MeshStandardMaterial({ color: 0xb82c24, metalness: 0.55, roughness: 0.38 });
+  const redGlow = new T.MeshStandardMaterial({
+    color: 0xff6254,
+    emissive: new T.Color(0xe62e22),
+    emissiveIntensity: 2.2,
+    roughness: 0.2,
   });
 
-  const base = new T.Mesh(new T.CylinderGeometry(0.62, 0.68, 0.14, 24), darkMat);
-  base.position.y = 0.07;
-  base.castShadow = true;
-  base.receiveShadow = true;
+  const base = new T.Mesh(new T.CylinderGeometry(0.42, 0.52, 0.22, 8), darkHull);
+  base.position.y = 0.11;
   g.add(base);
 
-  const dome = new T.Mesh(
-    new T.SphereGeometry(0.56, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
-    shellMat
+  const body = new T.Mesh(new T.CylinderGeometry(0.26, 0.34, 0.88, 8), darkHull);
+  body.position.y = 0.65;
+  g.add(body);
+
+  const coreBand = new T.Mesh(new T.CylinderGeometry(0.29, 0.29, 0.24, 16), redGlow);
+  coreBand.position.y = 0.72;
+  g.add(coreBand);
+
+  const cap = new T.Mesh(new T.CylinderGeometry(0.18, 0.28, 0.22, 8), redTrim);
+  cap.position.y = 1.20;
+  g.add(cap);
+
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const fin = new T.Mesh(new T.BoxGeometry(0.68, 0.42, 0.03), darkHull);
+    const fg = new T.Group();
+    fg.rotation.y = a;
+    fin.position.set(0.48, 1.32, 0);
+    fin.rotation.z = 0.18;
+    const strip = new T.Mesh(new T.BoxGeometry(0.62, 0.03, 0.038), redGlow);
+    strip.position.copy(fin.position);
+    strip.rotation.copy(fin.rotation);
+    fg.add(fin, strip);
+    g.add(fg);
+  }
+  g.scale.setScalar(s);
+  return g;
+}
+
+/**
+ * Create a sleek cinematic 3D Nuclear-Thermal Mars Spacecraft ("SR-1 FREEDOM") for Scene 9!
+ * Modeled after DARPA DRACO / NASA NTP architecture: white LH2 cryo-tank, brushed titanium truss,
+ * angled thermal radiators, command module, and blazing blue-white NTP plasma thruster!
+ */
+export function createMarsShipFreedom(glowIceTex) {
+  const g = new T.Group();
+  const whiteMat = new T.MeshStandardMaterial({ color: 0xe6eaf0, metalness: 0.25, roughness: 0.36 });
+  const titaniumMat = new T.MeshStandardMaterial({ color: 0x9aa4b2, metalness: 0.88, roughness: 0.26 });
+  const goldMat = new T.MeshStandardMaterial({ color: 0xdca43a, metalness: 0.92, roughness: 0.24 });
+  const radMat = new T.MeshStandardMaterial({ color: 0x181d26, metalness: 0.72, roughness: 0.28 });
+  const plasmaGlow = new T.MeshStandardMaterial({
+    color: 0xa8e4ff,
+    emissive: new T.Color(0x48b4ff),
+    emissiveIntensity: 3.2,
+    roughness: 0.1,
+  });
+
+  // Ship oriented along +X (nose at +X, NTP thruster at -X)
+  // 1. Forward Command Capsule & Docking Collar (+X)
+  const nose = new T.Mesh(new T.ConeGeometry(0.24, 0.46, 20), whiteMat);
+  nose.rotation.z = -Math.PI / 2;
+  nose.position.x = 1.85;
+  g.add(nose);
+
+  const hab = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.56, 24), whiteMat);
+  hab.rotation.z = Math.PI / 2;
+  hab.position.x = 1.38;
+  g.add(hab);
+
+  const goldRing = new T.Mesh(new T.CylinderGeometry(0.295, 0.295, 0.10, 24), goldMat);
+  goldRing.rotation.z = Math.PI / 2;
+  goldRing.position.x = 1.08;
+  g.add(goldRing);
+
+  // 2. Large Cryogenic LH2 Propellant Tank (center-forward)
+  const tank = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 1.35, 28), whiteMat);
+  tank.rotation.z = Math.PI / 2;
+  tank.position.x = 0.32;
+  g.add(tank);
+
+  // Structural titanium bands around LH2 tank
+  for (const bx of [-0.25, 0.32, 0.88]) {
+    const band = new T.Mesh(new T.TorusGeometry(0.37, 0.018, 10, 32), titaniumMat);
+    band.rotation.y = Math.PI / 2;
+    band.position.x = bx;
+    g.add(band);
+  }
+
+  // 3. Long Titanium Radiation-Shadow Truss Spine (separating crew/tank from NTP reactor!)
+  const spine = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 1.15, 12), titaniumMat);
+  spine.rotation.z = Math.PI / 2;
+  spine.position.x = -0.88;
+  g.add(spine);
+
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const strut = new T.Mesh(new T.CylinderGeometry(0.016, 0.016, 1.15, 8), titaniumMat);
+    strut.rotation.z = Math.PI / 2;
+    strut.position.set(-0.88, Math.sin(a) * 0.16, Math.cos(a) * 0.16);
+    g.add(strut);
+  }
+
+  // 4. Twin Swept Heat-Rejection Radiator Wings (mounted off truss)
+  for (const side of [-1, 1]) {
+    const wing = new T.Mesh(new T.BoxGeometry(1.18, 0.022, 0.72), radMat);
+    wing.position.set(-0.78, 0, side * 0.62);
+    wing.rotation.x = side * 0.12;
+    g.add(wing);
+
+    const vein = new T.Mesh(
+      new T.BoxGeometry(1.06, 0.030, 0.028),
+      new T.MeshBasicMaterial({ color: 0xf4b24c })
+    );
+    vein.position.set(-0.78, 0, side * 0.62);
+    g.add(vein);
+  }
+
+  // 5. Rear Nuclear Thermal Propulsion (NTP) Reactor Core & Engine Bell (-X)
+  const reactorDrum = new T.Mesh(new T.CylinderGeometry(0.22, 0.24, 0.42, 20), goldMat);
+  reactorDrum.rotation.z = Math.PI / 2;
+  reactorDrum.position.x = -1.58;
+  g.add(reactorDrum);
+
+  const coreRing = new T.Mesh(new T.CylinderGeometry(0.235, 0.235, 0.14, 20), plasmaGlow);
+  coreRing.rotation.z = Math.PI / 2;
+  coreRing.position.x = -1.58;
+  g.add(coreRing);
+
+  const bell = new T.Mesh(new T.ConeGeometry(0.24, 0.44, 24, 1, true), titaniumMat);
+  bell.rotation.z = -Math.PI / 2;
+  bell.position.x = -1.96;
+  bell.material.side = T.DoubleSide;
+  g.add(bell);
+
+  // Blazing blue-white NTP plasma exhaust cone + soft nozzle halo sprite!
+  const plume = new T.Mesh(
+    new T.ConeGeometry(0.22, 2.35, 24, 1, true),
+    new T.MeshBasicMaterial({
+      color: 0x6ecbff,
+      transparent: true,
+      opacity: 0.72,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      side: T.DoubleSide,
+    })
   );
-  dome.position.y = 0.12;
+  plume.rotation.z = Math.PI / 2;
+  plume.position.x = -3.28;
+  g.add(plume);
+
+  const plumeInner = new T.Mesh(
+    new T.ConeGeometry(0.11, 1.55, 16, 1, true),
+    new T.MeshBasicMaterial({
+      color: 0xe8f8ff,
+      transparent: true,
+      opacity: 0.92,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      side: T.DoubleSide,
+    })
+  );
+  plumeInner.rotation.z = Math.PI / 2;
+  plumeInner.position.x = -2.85;
+  g.add(plumeInner);
+
+  const halo = new T.Sprite(
+    new T.SpriteMaterial({
+      map: glowIceTex,
+      color: 0x72ccff,
+      transparent: true,
+      opacity: 0.85,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+    })
+  );
+  halo.position.x = -2.18;
+  halo.scale.set(1.35, 1.35, 1);
+  g.add(halo);
+
+  g.userData = { plume, plumeInner, halo };
+  return g;
+}
+
+/**
+ * Create a pressurized 3D Artemis Lunar Base Habitat Dome with controllable warm golden interior windows!
+ */
+export function createLunarHabitat(glowWarmTex) {
+  const g = new T.Group();
+  const hullMat = new T.MeshStandardMaterial({ color: 0xc2c8d0, metalness: 0.45, roughness: 0.48 });
+  const darkMat = new T.MeshStandardMaterial({ color: 0x262b34, metalness: 0.75, roughness: 0.35 });
+  const winMat = new T.MeshStandardMaterial({
+    color: 0x1a2028,
+    emissive: new T.Color(0xffb448),
+    emissiveIntensity: 0.0,
+    roughness: 0.12,
+  });
+
+  // Pressurized white/titanium cylindrical-dome habitat
+  const baseRing = new T.Mesh(new T.CylinderGeometry(0.68, 0.74, 0.16, 24), darkMat);
+  baseRing.position.y = 0.08;
+  baseRing.castShadow = true;
+  baseRing.receiveShadow = true;
+  g.add(baseRing);
+
+  const dome = new T.Mesh(
+    new T.SphereGeometry(0.66, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    hullMat
+  );
+  dome.position.y = 0.14;
   dome.castShadow = true;
   dome.receiveShadow = true;
   g.add(dome);
 
-  for (let i = 0; i < 6; i++) {
-    const rib = new T.Mesh(new T.TorusGeometry(0.565, 0.014, 8, 32, Math.PI), darkMat);
-    rib.position.y = 0.12;
-    rib.rotation.y = (i / 6) * Math.PI;
-    g.add(rib);
-  }
-
-  const winBand = new T.Mesh(
-    new T.CylinderGeometry(0.545, 0.57, 0.15, 24, 1, false, -Math.PI * 0.38, Math.PI * 0.76),
-    winMat
-  );
-  winBand.position.y = 0.28;
-  g.add(winBand);
-
-  const airlock = new T.Mesh(new T.BoxGeometry(0.24, 0.24, 0.34), darkMat);
-  airlock.position.set(0, 0.19, 0.56);
+  // Airlock tunnel extension
+  const airlock = new T.Mesh(new T.BoxGeometry(0.46, 0.34, 0.34), hullMat);
+  airlock.position.set(0.62, 0.22, 0);
   airlock.castShadow = true;
   g.add(airlock);
 
-  const doorGlow = new T.Mesh(new T.PlaneGeometry(0.14, 0.16), winMat);
-  doorGlow.position.set(0, 0.19, 0.735);
-  g.add(doorGlow);
+  // Panoramic curved observation windows (ignite warm golden on "turns the lights on first"!)
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.45;
+    const win = new T.Mesh(new T.BoxGeometry(0.28, 0.15, 0.06), winMat);
+    win.position.set(Math.cos(a) * 0.62, 0.34, Math.sin(a) * 0.62);
+    win.rotation.y = -a + Math.PI / 2;
+    g.add(win);
+  }
 
-  const beaconMat = new T.MeshBasicMaterial({ color: 0xffc664, transparent: true, opacity: 0.0 });
-  const beacon = new T.Mesh(new T.SphereGeometry(0.032, 10, 10), beaconMat);
-  beacon.position.y = 0.72;
-  g.add(beacon);
-
+  // Soft warm ground light pool
   const poolMat = new T.MeshBasicMaterial({
-    map: glowTex,
-    color: 0xffb042,
+    map: glowWarmTex,
+    color: 0xffb24c,
     transparent: true,
     opacity: 0.0,
     blending: T.AdditiveBlending,
     depthWrite: false,
   });
-  const pool = new T.Mesh(new T.PlaneGeometry(2.1, 2.1), poolMat);
+  const pool = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), poolMat);
   pool.rotation.x = -Math.PI / 2;
-  pool.position.y = 0.015;
+  pool.position.y = 0.02;
   g.add(pool);
 
-  g.userData = { winMat, beaconMat, poolMat };
+  g.userData = { winMat, poolMat };
   return g;
 }
 
+/**
+ * Create a solitary silver-lit lunar flag for Scene 10 ("isn't about planting flags anymore").
+ */
+export function createLunarFlag() {
+  const g = new T.Group();
+  const poleMat = new T.MeshStandardMaterial({ color: 0xc8d0da, metalness: 0.88, roughness: 0.25 });
+  const clothMat = new T.MeshStandardMaterial({
+    color: 0x8d95a2,
+    roughness: 0.78,
+    metalness: 0.12,
+    side: T.DoubleSide,
+  });
+
+  const pole = new T.Mesh(new T.CylinderGeometry(0.014, 0.016, 1.35, 10), poleMat);
+  pole.position.y = 0.675;
+  pole.castShadow = true;
+  g.add(pole);
+
+  const crossbar = new T.Mesh(new T.CylinderGeometry(0.010, 0.010, 0.72, 8), poleMat);
+  crossbar.rotation.z = Math.PI / 2;
+  crossbar.position.set(0.36, 1.30, 0);
+  g.add(crossbar);
+
+  // Subtly rippled metallic-silver/monochrome flag banner
+  const flagGeo = new T.PlaneGeometry(0.70, 0.42, 16, 8);
+  const p = flagGeo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    p.setZ(i, Math.sin((x + 0.35) * 9.5) * 0.028);
+  }
+  flagGeo.computeVertexNormals();
+  const cloth = new T.Mesh(flagGeo, clothMat);
+  cloth.position.set(0.36, 1.09, 0);
+  cloth.castShadow = true;
+  g.add(cloth);
+
+  return g;
+}

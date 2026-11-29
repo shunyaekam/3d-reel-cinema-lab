@@ -2,8 +2,10 @@
 /**
  * V6 True-3D Spatial Cinema Native 1080x1920 Chrome CDP Renderer
  * Modes:
- *   node render_v6.mjs stills   -> Renders 16 QA stills + 4x4 contact_sheet_v6.jpg
- *   node render_v6.mjs video    -> Renders 20.80s (624 frames @ 30fps) + muxes Mix_v5_poc.wav
+ *   node render_v6.mjs stills        -> 16 QA stills for Part 1 (0 -> 20.8s)
+ *   node render_v6.mjs stills_part2  -> 16 QA stills for Part 2 (20.8 -> 55.93s) + contact_sheet_part2.jpg
+ *   node render_v6.mjs video         -> 20.80s POC MP4
+ *   node render_v6.mjs video_full    -> FULL 55.93s (1,678 frames @ 30fps) + Mix_v6_full.wav!
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -12,15 +14,16 @@ import { fileURLToPath } from 'node:url';
 import { spawn, execSync } from 'node:child_process';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const OUT_STILLS = path.join(ROOT, 'Stills_v6_full');
-const OUT_MP4 = process.env.OUT_MP4 || path.join(ROOT, 'Lunar-Reactor-True-3D-V6-Full-Reel.mp4');
-const AUDIO_WAV = path.join(ROOT, 'audio/Mix_v6_full.wav');
+const OUT_STILLS = path.join(ROOT, 'Stills_v6');
+const OUT_STILLS_P2 = path.join(ROOT, 'Stills_v6_part2');
+const OUT_MP4_POC = path.join(ROOT, 'Lunar-Reactor-True-3D-V6.1-POC.mp4');
+const OUT_MP4_FULL = path.join(ROOT, 'Lunar-Reactor-True-3D-V6-Full-56s.mp4');
+const AUDIO_POC = path.join(ROOT, 'audio/Mix_v5_poc.wav');
+const AUDIO_FULL = path.join(ROOT, 'audio/Mix_v6_full.wav');
 
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const MODE = process.argv[2] || 'stills';
+const MODE = process.argv[2] || 'stills_part2';
 const FPS = 30;
-const DURATION = 55.933;
-const TOTAL_FRAMES = Math.round(DURATION * FPS);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -55,9 +58,11 @@ function startServer() {
     const server = http.createServer((req, res) => {
       const fp = resolveRoute(req.url);
       if (!fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
-        console.error(`[HTTP 404] ${req.url} -> ${fp}`);
+        if (!req.url.endsWith('favicon.ico')) {
+          console.error(`[HTTP 404] ${req.url} -> ${fp}`);
+        }
         res.writeHead(404);
-        res.end(`Not found: ${req.url} -> ${fp}`);
+        res.end(`Not found: ${req.url}`);
         return;
       }
       const ext = path.extname(fp).toLowerCase();
@@ -154,7 +159,6 @@ async function launchChrome(port) {
     mobile: false,
   });
 
-  // Wait for window.__ready (all NASA GLB + PolyHaven GLTF + Studio HDRI loaded!)
   const t0 = Date.now();
   let isReady = false;
   while (Date.now() - t0 < 45000) {
@@ -166,7 +170,7 @@ async function launchChrome(port) {
     if (st.err) throw new Error(`Page error: ${st.err}`);
     if (st.ready) {
       isReady = true;
-      console.log(`V6 3D Cinema loaded all HD assets in ${((Date.now() - t0) / 1000).toFixed(2)}s`);
+      console.log(`V6 3D Cinema loaded all 10 worlds + HD assets in ${((Date.now() - t0) / 1000).toFixed(2)}s`);
       break;
     }
     await new Promise((r) => setTimeout(r, 150));
@@ -189,64 +193,63 @@ async function captureFrame(cdp, t, format = 'jpeg', quality = 93) {
   return Buffer.from(shot.data, 'base64');
 }
 
+function buildContactSheet16(files, sheetPath) {
+  const inputs = files.map((f) => `-i "${f}"`).join(' ');
+  execSync(
+    `ffmpeg -y ${inputs} -filter_complex "xstack=inputs=16:layout=0_0|w0_0|w0+w1_0|w0+w1+w2_0|0_h0|w0_h0|w0+w1_h0|w0+w1+w2_h0|0_h0+h4|w0_h0+h4|w0+w1_h0+h4|w0+w1+w2_h0+h4|0_h0+h4+h8|w0_h0+h4+h8|w0+w1_h0+h4+h8|w0+w1+w2_h0+h4+h8,scale=1620:-1" -q:v 3 "${sheetPath}"`,
+    { stdio: 'pipe' }
+  );
+  console.log(`Contact sheet saved: ${sheetPath}`);
+}
+
 async function main() {
   const { server, port } = await startServer();
   const { proc, cdp, userDataDir } = await launchChrome(port);
 
   try {
-    if (MODE === 'stills') {
-      fs.mkdirSync(OUT_STILLS, { recursive: true });
-      // 24 stills covering ALL 10 3D worlds across the full 55.93s Reel (Act I + Act II)!
-      const times = [
-        // Row 1: Act I (Moon Orbit, Domes, Walnut Desk, Rising Hologram)
-        0.55, 3.85, 6.05, 8.35,
-        // Row 2: Act I (Obsidian 10 Houses, 5-Yr Rings, Saturn V 2030, Live Sunset Day->Night)
-        10.75, 12.15, 14.15, 19.85,
-        // Row 3: World 6 (Shadowed Ice Crater, H2O+Fuel Holograms, Dead Solar) + World 7 (Pact)
-        21.95, 24.65, 27.75, 29.85,
-        // Row 4: World 7 (CN-RU 2036 Dome) + World 8 (1967 Treaty Highlight, LR-1 Drop, Keep-Out Dome!)
-        33.45, 36.85, 39.25, 42.85,
-        // Row 5: World 8 (Real Estate Locked) + World 9 (2K Mars + SR-1 Freedom 2028) + World 10 (Lone Flag)
-        44.85, 47.25, 48.95, 51.45,
-        // Row 6: World 10 Lights-On Finale Sequence (Pre-ignition -> Breaker Surge -> Golden Lunar City!)
-        52.95, 53.55, 54.45, 55.35,
-      ];
+    if (MODE === 'stills' || MODE === 'stills_part2') {
+      const isP2 = MODE === 'stills_part2';
+      const outDir = isP2 ? OUT_STILLS_P2 : OUT_STILLS;
+      fs.mkdirSync(outDir, { recursive: true });
+      const times = isP2
+        ? [
+            21.85, 23.80, 25.45, 27.95, // Scene 6: Ice Crater -> Water/Fuel Tanks -> Dead Solar
+            29.65, 31.85, 33.65, 36.45, // Scene 7->8A: Geopolitical US vs CN-RU -> 1967 Treaty Stamp
+            38.95, 41.35, 43.85, 47.45, // Scene 8B->9: Mini LR-1 -> Massive Keep-Out Dome -> Mars SR-1 Freedom
+            49.15, 51.35, 53.55, 55.25, // Scene 9->10: Mars 2028 -> Lonely Flag -> LIGHTS ON Surge -> Finale Oasis
+          ]
+        : [
+            0.55, 1.75, 2.35, 3.85,
+            4.75, 6.05, 7.05, 8.35,
+            9.85, 10.75, 12.15, 13.05,
+            14.15, 15.85, 17.85, 19.95,
+          ];
       const files = [];
       for (let i = 0; i < times.length; i++) {
         const t = times[i];
         const buf = await captureFrame(cdp, t, 'jpeg', 92);
-        const fp = path.join(OUT_STILLS, `still_${String(i).padStart(2, '0')}_${t.toFixed(2)}s.jpg`);
+        const fp = path.join(outDir, `still_${String(i).padStart(2, '0')}_${t.toFixed(2)}s.jpg`);
         fs.writeFileSync(fp, buf);
         files.push(fp);
         console.log(`Saved ${path.basename(fp)} (${(buf.length / 1024).toFixed(0)} KB)`);
       }
+      const sheetPath = path.join(outDir, isP2 ? 'contact_sheet_part2.jpg' : 'contact_sheet_v6.jpg');
+      buildContactSheet16(files, sheetPath);
+    } else if (MODE === 'video' || MODE === 'video_full') {
+      const isFull = MODE === 'video_full';
+      const timing = JSON.parse(fs.readFileSync(path.join(ROOT, 'audio/timing.json'), 'utf8'));
+      const dur = isFull ? timing.duration : 20.80;
+      const totalFrames = Math.ceil(dur * FPS);
+      const outMp4 = isFull ? OUT_MP4_FULL : OUT_MP4_POC;
+      const audioWav = isFull ? AUDIO_FULL : AUDIO_POC;
 
-      // Build crisp 4x6 visual QA contact sheet (24 stills)
-      const sheetPath = path.join(OUT_STILLS, 'contact_sheet_v6_full.jpg');
-      const inputs = files.map((f) => `-i "${f}"`).join(' ');
-      const layout = [];
-      for (let r = 0; r < 6; r++) {
-        for (let c = 0; c < 4; c++) {
-          const xExpr = c === 0 ? '0' : Array.from({ length: c }, (_, k) => `w${k}`).join('+');
-          const yExpr = r === 0 ? '0' : Array.from({ length: r }, (_, k) => `h${k * 4}`).join('+');
-          layout.push(`${xExpr}_${yExpr}`);
-        }
-      }
-      execSync(
-        `ffmpeg -y ${inputs} -filter_complex "xstack=inputs=24:layout=${layout.join('|')},scale=1620:-1" -q:v 3 "${sheetPath}"`,
-        { stdio: 'pipe' }
-      );
-      console.log(`Contact sheet saved: ${sheetPath}`);
-      // Also copy to project root for GitHub README preview!
-      fs.copyFileSync(sheetPath, path.join(ROOT, 'contact_sheet_v6.jpg'));
-    } else if (MODE === 'video') {
       const ff = spawn('ffmpeg', [
         '-y',
         '-f', 'image2pipe',
         '-vcodec', 'mjpeg',
         '-framerate', String(FPS),
         '-i', '-',
-        '-i', AUDIO_WAV,
+        '-i', audioWav,
         '-map', '0:v:0',
         '-map', '1:a:0',
         '-c:v', 'libx264',
@@ -257,30 +260,30 @@ async function main() {
         '-b:a', '192k',
         '-movflags', '+faststart',
         '-shortest',
-        OUT_MP4,
+        outMp4,
       ], { stdio: ['pipe', 'ignore', 'pipe'] });
 
       let ffErr = '';
       ff.stderr.on('data', (d) => { ffErr += d.toString(); });
 
       const tStart = Date.now();
-      for (let f = 0; f < TOTAL_FRAMES; f++) {
+      for (let f = 0; f < totalFrames; f++) {
         const t = f / FPS;
         const buf = await captureFrame(cdp, t, 'jpeg', 94);
         if (!ff.stdin.write(buf)) {
           await new Promise((r) => ff.stdin.once('drain', r));
         }
-        if (f % 60 === 0 || f === TOTAL_FRAMES - 1) {
-          const pct = (((f + 1) / TOTAL_FRAMES) * 100).toFixed(1);
+        if (f % 120 === 0 || f === totalFrames - 1) {
+          const pct = (((f + 1) / totalFrames) * 100).toFixed(1);
           const el = ((Date.now() - tStart) / 1000).toFixed(1);
-          console.log(`Frame ${f + 1}/${TOTAL_FRAMES} (${pct}%) — ${el}s`);
+          console.log(`Frame ${f + 1}/${totalFrames} (${pct}%) — ${el}s`);
         }
       }
       ff.stdin.end();
       await new Promise((resolve, reject) => {
         ff.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg exit ${code}: ${ffErr.slice(-400)}`))));
       });
-      console.log(`RENDER COMPLETE: ${OUT_MP4}`);
+      console.log(`RENDER COMPLETE: ${outMp4}`);
     }
   } finally {
     cdp.close();
