@@ -44,6 +44,39 @@ async function init() {
   const timing = await fetch('/timing.json').then((r) => r.json());
   const capSegments = buildFastCaptionSegments(timing.words);
 
+  // Piecewise linear cue time-mapper: locks ALL 10 3D worlds & 9 whip-pan bridges
+  // to the EXACT millisecond of any narration track (ElevenLabs George OR fallback)!
+  const DESIGN_CUES = {
+    nasa: 0.206, nov23: 5.534, fission: 9.626, launch2030: 13.419,
+    night: 15.093, solar: 18.290, ice: 21.840, fuel: 24.171,
+    solar_die: 27.565, twist: 28.753, law: 35.007, keepout: 40.489,
+    realestate: 42.050, freedom: 47.261, flags: 50.096, lights: 53.211,
+  };
+  const cueKeys = Object.keys(DESIGN_CUES);
+  const timeAnchors = [[0, 0]];
+  for (const k of cueKeys) {
+    if (timing.cues && typeof timing.cues[k] === 'number') {
+      timeAnchors.push([timing.cues[k], DESIGN_CUES[k]]);
+    }
+  }
+  timeAnchors.push([timing.duration || 55.933, 55.933]);
+  timeAnchors.sort((a, b) => a[0] - b[0]);
+
+  function mapToDesignTime(t) {
+    if (t <= 0) return 0;
+    const last = timeAnchors[timeAnchors.length - 1];
+    if (t >= last[0]) return last[1];
+    for (let i = 0; i < timeAnchors.length - 1; i++) {
+      const [a0, d0] = timeAnchors[i];
+      const [a1, d1] = timeAnchors[i + 1];
+      if (t >= a0 && t <= a1) {
+        const u = (t - a0) / Math.max(1e-5, a1 - a0);
+        return d0 + (d1 - d0) * u;
+      }
+    }
+    return t;
+  }
+
   const renderer = new T.WebGLRenderer({
     canvas: glCanvas,
     antialias: true,
@@ -106,7 +139,10 @@ async function init() {
     return 9;
   }
 
-  function renderFrame(t) {
+  function renderFrame(tReal) {
+    // 3D scenes & whip-pan bridges use exact cue-locked design time `t`,
+    // while captions use exact real wall-clock `tReal` for 0.00ms sync!
+    const t = mapToDesignTime(tReal);
     const br = BRIDGES.find((b) => t >= b.t0 && t <= b.t1);
 
     let mix = 1.0;
@@ -212,7 +248,7 @@ async function init() {
       }
     }
 
-    drawBottomArtCaptions(hud, t, capSegments);
+    drawBottomArtCaptions(hud, tReal, capSegments);
   }
 
   window.__renderAt = (t) => {

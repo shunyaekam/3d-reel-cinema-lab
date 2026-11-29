@@ -18,11 +18,15 @@ const OUT_STILLS = path.join(ROOT, 'Stills_v6');
 const OUT_STILLS_P2 = path.join(ROOT, 'Stills_v6_part2');
 const OUT_MP4_POC = path.join(ROOT, 'Lunar-Reactor-True-3D-V6.1-POC.mp4');
 const OUT_MP4_FULL = path.join(ROOT, 'Lunar-Reactor-True-3D-V6-Full-56s.mp4');
+const OUT_MP4_EL = path.join(ROOT, 'Lunar-Reactor-True-3D-V6-ElevenLabs-Master.mp4');
 const AUDIO_POC = path.join(ROOT, 'audio/Mix_v5_poc.wav');
 const AUDIO_FULL = path.join(ROOT, 'audio/Mix_v6_full.wav');
+const AUDIO_EL = path.join(ROOT, 'audio/Mix_v6_el.wav');
+const TIMING_EL = path.join(ROOT, 'audio/timing_el.json');
 
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const MODE = process.argv[2] || 'stills_part2';
+const USE_EL = MODE === 'video_el' || MODE === 'stills_el';
 const FPS = 30;
 
 const MIME = {
@@ -46,7 +50,7 @@ function resolveRoute(urlPath) {
   if (clean === '/' || clean === '/index.html') return path.join(ROOT, 'index.html');
   if (clean === '/three.js') return path.join(ROOT, 'Assets/Lib/three.module.js');
   if (clean === '/three.core.js') return path.join(ROOT, 'Assets/Lib/three.core.js');
-  if (clean === '/timing.json') return path.join(ROOT, 'audio/timing.json');
+  if (clean === '/timing.json') return USE_EL ? TIMING_EL : path.join(ROOT, 'audio/timing.json');
   if (clean.startsWith('/fonts/')) return path.join(ROOT, 'Assets/Fonts', clean.slice(7));
   if (clean.startsWith('/lib/')) return path.join(ROOT, 'Assets/Lib', clean.slice(5));
   if (clean.startsWith('/assets/')) return path.join(ROOT, 'Assets', clean.slice(8));
@@ -235,13 +239,15 @@ async function main() {
       }
       const sheetPath = path.join(outDir, isP2 ? 'contact_sheet_part2.jpg' : 'contact_sheet_v6.jpg');
       buildContactSheet16(files, sheetPath);
-    } else if (MODE === 'video' || MODE === 'video_full') {
-      const isFull = MODE === 'video_full';
-      const timing = JSON.parse(fs.readFileSync(path.join(ROOT, 'audio/timing.json'), 'utf8'));
+    } else if (MODE === 'video' || MODE === 'video_full' || MODE === 'video_el') {
+      const isEl = MODE === 'video_el';
+      const isFull = MODE === 'video_full' || isEl;
+      const timingPath = isEl ? TIMING_EL : path.join(ROOT, 'audio/timing.json');
+      const timing = JSON.parse(fs.readFileSync(timingPath, 'utf8'));
       const dur = isFull ? timing.duration : 20.80;
       const totalFrames = Math.ceil(dur * FPS);
-      const outMp4 = isFull ? OUT_MP4_FULL : OUT_MP4_POC;
-      const audioWav = isFull ? AUDIO_FULL : AUDIO_POC;
+      const outMp4 = isEl ? OUT_MP4_EL : isFull ? OUT_MP4_FULL : OUT_MP4_POC;
+      const audioWav = isEl ? AUDIO_EL : isFull ? AUDIO_FULL : AUDIO_POC;
 
       const ff = spawn('ffmpeg', [
         '-y',
