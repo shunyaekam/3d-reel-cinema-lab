@@ -158,6 +158,7 @@ export async function loadAllAssets(renderer) {
     moonColor,
     moonDisp,
     earthColor,
+    marsColor,
     woodDiff,
     woodNor,
     woodRough,
@@ -168,6 +169,7 @@ export async function loadAllAssets(renderer) {
     lro,
     insightSolar,
     saturnV,
+    deepSpace1,
     deskLamp,
     magGlass,
     clipboard,
@@ -178,6 +180,7 @@ export async function loadAllAssets(renderer) {
     loadTex('/assets/Textures/moon_color_4k.jpg', { srgb: true, wrap: T.RepeatWrapping }),
     loadTex('/assets/Textures/moon_disp.jpg', { srgb: false, wrap: T.RepeatWrapping }),
     loadTex('/assets/Textures/earth_2k.jpg', { srgb: true, wrap: T.RepeatWrapping }),
+    loadTex('/assets/Textures/mars_2k.jpg', { srgb: true, wrap: T.RepeatWrapping }),
     loadTex('/assets/Textures/wood_diff.jpg', { srgb: true, repeat: [2.2, 2.2], wrap: T.RepeatWrapping }),
     loadTex('/assets/Textures/wood_nor.jpg', { srgb: false, repeat: [2.2, 2.2], wrap: T.RepeatWrapping }),
     loadTex('/assets/Textures/wood_rough.jpg', { srgb: false, repeat: [2.2, 2.2], wrap: T.RepeatWrapping }),
@@ -188,6 +191,7 @@ export async function loadAllAssets(renderer) {
     loadGLTF('/assets/Models/lro.glb'),
     loadGLTF('/assets/Models/insight_solar.glb'),
     loadGLTF('/assets/Models/saturn_v.glb'),
+    loadGLTF('/assets/Models/deep_space_1.glb'),
     loadGLTF('/assets/Models/lamp/desk_lamp_arm_01.gltf'),
     loadGLTF('/assets/Models/magnifying_glass/magnifying_glass_01_1k.gltf'),
     loadGLTF('/assets/Models/clipboard/clipboard_1k.gltf'),
@@ -198,6 +202,8 @@ export async function loadAllAssets(renderer) {
   const lunarRockDiff = desaturateToLunar(lunarRockDiffRaw, [6, 6]);
   const glowWarmTex = createSoftGlowTexture(255, 178, 72);
   const glowSmokeTex = createSoftGlowTexture(255, 200, 128);
+  const glowCyanTex = createSoftGlowTexture(110, 220, 255);
+  const glowRedTex = createSoftGlowTexture(240, 72, 58);
 
   return {
     envMap,
@@ -205,6 +211,7 @@ export async function loadAllAssets(renderer) {
       moonColor,
       moonDisp,
       earthColor,
+      marsColor,
       woodDiff,
       woodNor,
       woodRough,
@@ -213,12 +220,15 @@ export async function loadAllAssets(renderer) {
       lunarRockRough,
       glowWarmTex,
       glowSmokeTex,
+      glowCyanTex,
+      glowRedTex,
     },
     models: {
       apolloLM,
       lro,
       insightSolar,
       saturnV,
+      deepSpace1,
       deskLamp,
       magGlass,
       clipboard,
@@ -761,9 +771,6 @@ export function createStampTexture() {
   return tex;
 }
 
-/**
- * Create a glossy architectural dark-obsidian perspective grid texture (Df9SPAVJzEN 0:04 style!).
- */
 export function createObsidianGridTexture() {
   const c = document.createElement('canvas');
   c.width = 1024;
@@ -773,13 +780,11 @@ export function createObsidianGridTexture() {
   ctx.fillStyle = '#07090d';
   ctx.fillRect(0, 0, 1024, 1024);
 
-  // Subtle brushed dark metallic micro-grain
   ctx.fillStyle = 'rgba(255,255,255,0.015)';
   for (let i = 0; i < 3000; i++) {
     ctx.fillRect((i * 4219) % 1024, (i * 8191) % 1024, 6, 1);
   }
 
-  // Fine sub-grid lines
   ctx.strokeStyle = 'rgba(185, 200, 225, 0.08)';
   ctx.lineWidth = 1.5;
   for (let i = 0; i <= 1024; i += 128) {
@@ -787,7 +792,6 @@ export function createObsidianGridTexture() {
     ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1024, i); ctx.stroke();
   }
 
-  // Crisp major grid line + small intersection crosshairs
   ctx.strokeStyle = 'rgba(232, 174, 86, 0.24)';
   ctx.lineWidth = 2.5;
   ctx.strokeRect(1, 1, 1022, 1022);
@@ -806,9 +810,6 @@ export function createObsidianGridTexture() {
   return tex;
 }
 
-/**
- * Create a clean architectural glowing floor/sky typographic plaque texture (e.g. "2030" or "20 kW · 10 HOMES").
- */
 export function createTypoPlaneTexture(bigText, subText = '', accent = '#f0b858') {
   const c = document.createElement('canvas');
   c.width = 1024;
@@ -834,3 +835,234 @@ export function createTypoPlaneTexture(bigText, subText = '', accent = '#f0b858'
   tex.needsUpdate = true;
   return tex;
 }
+
+export function createPactDocumentTexture() {
+  const c = document.createElement('canvas');
+  c.width = 2048;
+  c.height = 1400;
+  const ctx = c.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0, 0, 2048, 1400);
+  grad.addColorStop(0, '#f0e9db');
+  grad.addColorStop(1, '#dfd5c0');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 2048, 1400);
+
+  ctx.strokeStyle = 'rgba(140, 32, 26, 0.78)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(52, 52, 1944, 1296);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(68, 68, 1912, 1264);
+
+  ctx.fillStyle = '#9e2820';
+  ctx.font = '700 32px SFMono, Menlo, monospace';
+  ctx.fillText('CNSA  ·  ROSCOSMOS  —  JOINT MEMORANDUM OF COOPERATION', 108, 142);
+
+  ctx.fillStyle = '#181a20';
+  ctx.fillRect(108, 174, 1832, 3);
+
+  ctx.font = '700 92px ArialNarrowBold, Helvetica, sans-serif';
+  ctx.fillText('INTERNATIONAL LUNAR', 108, 294);
+  ctx.fillText('RESEARCH STATION (ILRS)', 108, 392);
+
+  ctx.fillStyle = '#5a4e42';
+  ctx.font = '600 28px SFMono, Menlo, monospace';
+  ctx.fillText('SURFACE NUCLEAR POWER PLANT DEPLOYMENT ACCORD', 108, 456);
+
+  ctx.fillStyle = 'rgba(24,26,32,0.18)';
+  ctx.fillRect(108, 492, 1832, 2);
+
+  const rows = [
+    ['PARTIES', 'CHINA (CNSA)  &  RUSSIA (ROSCOSMOS)'],
+    ['POWER SOURCE', 'AUTOMATED LUNAR NUCLEAR REACTOR'],
+    ['TARGET OPERATIONAL DATE', '2036  ·  LUNAR SOUTH POLE'],
+    ['STATUS', 'SIGNED BILATERAL PACT'],
+  ];
+  let y = 576;
+  for (const [k, v] of rows) {
+    ctx.fillStyle = '#6c5f50';
+    ctx.font = '600 24px SFMono, Menlo, monospace';
+    ctx.fillText(k, 108, y);
+    ctx.fillStyle = k.includes('TARGET') ? '#bf3126' : '#16181e';
+    ctx.font = '700 40px SFMono, Menlo, monospace';
+    ctx.fillText(v, 108, y + 48);
+    y += 146;
+  }
+
+  ctx.save();
+  ctx.translate(1640, 1020);
+  ctx.strokeStyle = '#bf3126';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(0, 0, 155, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 134, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#bf3126';
+  ctx.textAlign = 'center';
+  ctx.font = '700 66px SFMono, Menlo, monospace';
+  ctx.fillText('2036', 0, 12);
+  ctx.font = '700 24px SFMono, Menlo, monospace';
+  ctx.fillText('SIGNED · ILRS', 0, 56);
+  ctx.restore();
+
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function createTreatyDocumentTexture() {
+  const c = document.createElement('canvas');
+  c.width = 2048;
+  c.height = 1400;
+  const ctx = c.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0, 0, 2048, 1400);
+  grad.addColorStop(0, '#f3ecdc');
+  grad.addColorStop(0.5, '#eae0ca');
+  grad.addColorStop(1, '#dfd2b6');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 2048, 1400);
+
+  ctx.fillStyle = 'rgba(65, 52, 34, 0.036)';
+  for (let i = 0; i < 4500; i++) {
+    ctx.fillRect((i * 7919) % 2048, (i * 104729) % 1400, 2, 2);
+  }
+
+  ctx.strokeStyle = 'rgba(32, 30, 26, 0.72)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(58, 58, 1932, 1284);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(72, 72, 1904, 1256);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#4f463a';
+  ctx.font = '600 28px SFMono, Menlo, monospace';
+  ctx.fillText('UNITED NATIONS  ·  TREATY SERIES  ·  JANUARY 27, 1967', 1024, 152);
+
+  ctx.fillStyle = '#15161b';
+  ctx.font = '700 96px ArialNarrowBold, Helvetica, sans-serif';
+  ctx.fillText('OUTER SPACE TREATY', 1024, 276);
+
+  ctx.fillStyle = '#332e26';
+  ctx.fillRect(240, 314, 1568, 3);
+
+  ctx.fillStyle = '#8b261e';
+  ctx.font = '700 38px SFMono, Menlo, monospace';
+  ctx.fillText('ARTICLE II  —  NON-APPROPRIATION', 1024, 412);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#191a1f';
+  ctx.font = '700 54px ArialNarrowBold, Helvetica, sans-serif';
+  ctx.fillText('“Outer space, including the Moon and other celestial', 180, 560);
+  ctx.fillText('bodies, is NOT SUBJECT TO NATIONAL APPROPRIATION', 180, 646);
+  ctx.fillText('by claim of sovereignty, by means of use or occupation,', 180, 732);
+  ctx.fillText('or by any other means.”', 180, 818);
+
+  ctx.fillStyle = 'rgba(32, 30, 26, 0.22)';
+  ctx.fillRect(180, 912, 1688, 2);
+
+  ctx.fillStyle = '#5a5042';
+  ctx.font = '600 26px SFMono, Menlo, monospace';
+  ctx.fillText('ARTICLE IX  —  SAFETY & NON-INTERFERENCE CLAUSE', 180, 984);
+  ctx.fillStyle = '#2d2a25';
+  ctx.font = '500 30px SFMono, Menlo, monospace';
+  ctx.fillText('States Parties shall conduct activities with due regard to', 180, 1044);
+  ctx.fillText('corresponding safety perimeters around active nuclear installations.', 180, 1094);
+
+  ctx.fillStyle = '#6c6254';
+  ctx.font = '500 22px SFMono, Menlo, monospace';
+  ctx.fillText('SIGNED AT WASHINGTON, LONDON AND MOSCOW · ENTERED INTO FORCE OCT 10, 1967', 180, 1265);
+
+  const tex = new T.CanvasTexture(c);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function createLunarHabitatDome(glowTex) {
+  const g = new T.Group();
+  const shellMat = new T.MeshStandardMaterial({
+    color: 0xbac2cc,
+    metalness: 0.65,
+    roughness: 0.36,
+    envMapIntensity: 1.0,
+  });
+  const darkMat = new T.MeshStandardMaterial({
+    color: 0x222730,
+    metalness: 0.78,
+    roughness: 0.35,
+  });
+  const winMat = new T.MeshStandardMaterial({
+    color: 0x161b24,
+    emissive: new T.Color(0xffb648),
+    emissiveIntensity: 0.0,
+    roughness: 0.14,
+    metalness: 0.1,
+  });
+
+  const base = new T.Mesh(new T.CylinderGeometry(0.62, 0.68, 0.14, 24), darkMat);
+  base.position.y = 0.07;
+  base.castShadow = true;
+  base.receiveShadow = true;
+  g.add(base);
+
+  const dome = new T.Mesh(
+    new T.SphereGeometry(0.56, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    shellMat
+  );
+  dome.position.y = 0.12;
+  dome.castShadow = true;
+  dome.receiveShadow = true;
+  g.add(dome);
+
+  for (let i = 0; i < 6; i++) {
+    const rib = new T.Mesh(new T.TorusGeometry(0.565, 0.014, 8, 32, Math.PI), darkMat);
+    rib.position.y = 0.12;
+    rib.rotation.y = (i / 6) * Math.PI;
+    g.add(rib);
+  }
+
+  const winBand = new T.Mesh(
+    new T.CylinderGeometry(0.545, 0.57, 0.15, 24, 1, false, -Math.PI * 0.38, Math.PI * 0.76),
+    winMat
+  );
+  winBand.position.y = 0.28;
+  g.add(winBand);
+
+  const airlock = new T.Mesh(new T.BoxGeometry(0.24, 0.24, 0.34), darkMat);
+  airlock.position.set(0, 0.19, 0.56);
+  airlock.castShadow = true;
+  g.add(airlock);
+
+  const doorGlow = new T.Mesh(new T.PlaneGeometry(0.14, 0.16), winMat);
+  doorGlow.position.set(0, 0.19, 0.735);
+  g.add(doorGlow);
+
+  const beaconMat = new T.MeshBasicMaterial({ color: 0xffc664, transparent: true, opacity: 0.0 });
+  const beacon = new T.Mesh(new T.SphereGeometry(0.032, 10, 10), beaconMat);
+  beacon.position.y = 0.72;
+  g.add(beacon);
+
+  const poolMat = new T.MeshBasicMaterial({
+    map: glowTex,
+    color: 0xffb042,
+    transparent: true,
+    opacity: 0.0,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  });
+  const pool = new T.Mesh(new T.PlaneGeometry(2.1, 2.1), poolMat);
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.y = 0.015;
+  g.add(pool);
+
+  g.userData = { winMat, beaconMat, poolMat };
+  return g;
+}
+

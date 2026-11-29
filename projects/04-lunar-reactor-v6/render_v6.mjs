@@ -12,14 +12,14 @@ import { fileURLToPath } from 'node:url';
 import { spawn, execSync } from 'node:child_process';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const OUT_STILLS = path.join(ROOT, 'Stills_v6');
-const OUT_MP4 = path.join(ROOT, 'Lunar-Reactor-True-3D-V6.1-POC.mp4');
-const AUDIO_WAV = path.join(ROOT, 'audio/Mix_v5_poc.wav');
+const OUT_STILLS = path.join(ROOT, 'Stills_v6_full');
+const OUT_MP4 = process.env.OUT_MP4 || path.join(ROOT, 'Lunar-Reactor-True-3D-V6-Full-Reel.mp4');
+const AUDIO_WAV = path.join(ROOT, 'audio/Mix_v6_full.wav');
 
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const MODE = process.argv[2] || 'stills';
 const FPS = 30;
-const DURATION = 20.80;
+const DURATION = 55.933;
 const TOTAL_FRAMES = Math.round(DURATION * FPS);
 
 const MIME = {
@@ -196,11 +196,20 @@ async function main() {
   try {
     if (MODE === 'stills') {
       fs.mkdirSync(OUT_STILLS, { recursive: true });
+      // 24 stills covering ALL 10 3D worlds across the full 55.93s Reel (Act I + Act II)!
       const times = [
-        0.55, 1.75, 2.35, 3.85,   // Scene 1: Moon Orbit, LRO, Apollo Descent, Intersecting Domes
-        4.75, 6.05, 7.05, 8.35,   // Scene 1->2: Domes closeup, Walnut Desk + Lamp, Stamp, Rising Hologram LR-1
-        9.85, 10.75, 12.15, 13.05,// Scene 3: Obsidian Grid LR-1, 10 Lit Houses + Arcs, 5-Yr Orbital Rings
-        14.15, 15.85, 17.85, 19.95// Scene 4A/B: Saturn V 2030, Daylight InSight, Sunset, Pitch-Black vs Glowing LR-1
+        // Row 1: Act I (Moon Orbit, Domes, Walnut Desk, Rising Hologram)
+        0.55, 3.85, 6.05, 8.35,
+        // Row 2: Act I (Obsidian 10 Houses, 5-Yr Rings, Saturn V 2030, Live Sunset Day->Night)
+        10.75, 12.15, 14.15, 19.85,
+        // Row 3: World 6 (Shadowed Ice Crater, H2O+Fuel Holograms, Dead Solar) + World 7 (Pact)
+        21.95, 24.65, 27.75, 29.85,
+        // Row 4: World 7 (CN-RU 2036 Dome) + World 8 (1967 Treaty Highlight, LR-1 Drop, Keep-Out Dome!)
+        33.45, 36.85, 39.25, 42.85,
+        // Row 5: World 8 (Real Estate Locked) + World 9 (2K Mars + SR-1 Freedom 2028) + World 10 (Lone Flag)
+        44.85, 47.25, 48.95, 51.45,
+        // Row 6: World 10 Lights-On Finale Sequence (Pre-ignition -> Breaker Surge -> Golden Lunar City!)
+        52.95, 53.55, 54.45, 55.35,
       ];
       const files = [];
       for (let i = 0; i < times.length; i++) {
@@ -212,14 +221,24 @@ async function main() {
         console.log(`Saved ${path.basename(fp)} (${(buf.length / 1024).toFixed(0)} KB)`);
       }
 
-      // Build crisp 4x4 visual QA contact sheet
-      const sheetPath = path.join(OUT_STILLS, 'contact_sheet_v6.jpg');
+      // Build crisp 4x6 visual QA contact sheet (24 stills)
+      const sheetPath = path.join(OUT_STILLS, 'contact_sheet_v6_full.jpg');
       const inputs = files.map((f) => `-i "${f}"`).join(' ');
+      const layout = [];
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 4; c++) {
+          const xExpr = c === 0 ? '0' : Array.from({ length: c }, (_, k) => `w${k}`).join('+');
+          const yExpr = r === 0 ? '0' : Array.from({ length: r }, (_, k) => `h${k * 4}`).join('+');
+          layout.push(`${xExpr}_${yExpr}`);
+        }
+      }
       execSync(
-        `ffmpeg -y ${inputs} -filter_complex "xstack=inputs=16:layout=0_0|w0_0|w0+w1_0|w0+w1+w2_0|0_h0|w0_h0|w0+w1_h0|w0+w1+w2_h0|0_h0+h4|w0_h0+h4|w0+w1_h0+h4|w0+w1+w2_h0+h4|0_h0+h4+h8|w0_h0+h4+h8|w0+w1_h0+h4+h8|w0+w1+w2_h0+h4+h8,scale=1620:-1" -q:v 3 "${sheetPath}"`,
+        `ffmpeg -y ${inputs} -filter_complex "xstack=inputs=24:layout=${layout.join('|')},scale=1620:-1" -q:v 3 "${sheetPath}"`,
         { stdio: 'pipe' }
       );
       console.log(`Contact sheet saved: ${sheetPath}`);
+      // Also copy to project root for GitHub README preview!
+      fs.copyFileSync(sheetPath, path.join(ROOT, 'contact_sheet_v6.jpg'));
     } else if (MODE === 'video') {
       const ff = spawn('ffmpeg', [
         '-y',
